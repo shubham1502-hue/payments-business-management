@@ -1,0 +1,20 @@
+name: Analytical validation
+on:
+  pull_request:
+  push:
+    branches: [main, 'fix/financial-kpi-validation']
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate calculations and sample output
+        run: |
+          python -m pip install -r requirements.txt
+          python -m unittest discover -s tests -v
+          python src/kpi_engine.py
