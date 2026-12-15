@@ -35,4 +35,4 @@ Use the checked-in synthetic sample or regenerate it with `python src/generate_m
 
 Reports are generated locally in `reports/`: monthly KPIs, regional summary, merchant summary, budget underperformance, SLA alerts and an executive summary. Inspect the underlying values before deciding whether to investigate pricing, cost allocation or operational capacity. Avoid using private merchant data in public forks.
 
-This project complements [transaction analytics](https://github.com/shubham1502-hue/fintech-transaction-analytics-monitoring-system) and [Founder OS](https://github.com/shubham1502-hue/founder-os). It is not an employer implementation or a claim about actual payments companies.
+This project complements [transaction analytics](https://github.com/shubham1502-hue/fintech-transaction-analytics-monitoring-system). It is not an employer implementation or a claim about actual payments companies.
