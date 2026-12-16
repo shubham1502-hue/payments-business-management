@@ -21,7 +21,13 @@ The sample represents one row per merchant per month. Transaction volume is a si
 | Budget variance % | Budget variance / budget revenue |
 | Cost-to-income ratio | Operating cost / gross revenue |
 
-Ratios use aggregate numerators and denominators; undefined ratios remain missing. First-period growth is unavailable. Modeled contribution is not audited net profit and excludes any costs outside the dataset. SLA breach counts indicate burden, not the probability of breach; an eligible service-event denominator is absent. Merchant rankings are investigation cues, not proven root causes.
+Ratios use aggregate numerators and denominators; undefined ratios remain missing. Dates are grouped by calendar month. Missing segments and regions appear as `Unknown` so grouped totals retain all merchants. Growth is unavailable for the first month, after a missing month or when prior revenue is zero. Modeled contribution is not audited net profit and excludes any costs outside the dataset. SLA breach counts indicate burden, not the probability of breach; an eligible service-event denominator is absent. Merchant rankings are investigation cues, not proven root causes.
+
+## June 2025 decision
+
+On the synthetic sample, June revenue beat budget by 36.57 (0.034%) while declining 0.43% from May. Included costs fell by 876.05, lifting modeled contribution by 408.17 to 44,530.44. The portfolio recorded 22,475 chargebacks across 9,642,384 transactions (0.233%). A small budget beat alone gives little reason to change prices.
+
+Finance should verify merchant mix and cost allocation before treating the margin gain as repeatable. Operations should obtain eligible service volumes for the 201 SLA breaches. Compare breach rates within similar portfolios and check chargeback timing before changing staffing.
 
 ## Reproduce
 

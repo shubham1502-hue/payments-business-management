@@ -13,6 +13,8 @@ REPORTS_DIR.mkdir(parents=True, exist_ok=True)
 
 def load_data(path: Path = DATA_PATH) -> pd.DataFrame:
     df = pd.read_csv(path)
+    if pd.api.types.is_numeric_dtype(df["month"]):
+        raise ValueError("Expected calendar dates for month.")
     df["month"] = pd.to_datetime(df["month"])
     df["region"] = df["region"].fillna("Unknown")
     return df
@@ -34,9 +36,19 @@ def add_margin(report: pd.DataFrame) -> pd.DataFrame:
 def build_kpis(df: pd.DataFrame) -> dict[str, pd.DataFrame]:
     if df.empty:
         raise ValueError("Merchant portfolio is empty.")
-    if df[["merchant_id", "month"]].isna().any().any() or df.duplicated(["merchant_id", "month"]).any():
-        raise ValueError("Expected unique, non-null merchant-month records.")
     df = df.copy()
+    if pd.api.types.is_numeric_dtype(df["month"]):
+        raise ValueError("Expected calendar dates for month.")
+    # Compare calendar months, even if sources use different reporting days.
+    dates = pd.to_datetime(df["month"], errors="coerce")
+    df["month"] = dates.dt.to_period("M").dt.to_timestamp()
+    missing_id = df["merchant_id"].isna() | df["merchant_id"].astype(str).str.strip().eq("")
+    if missing_id.any() or df["month"].isna().any() or df.duplicated(["merchant_id", "month"]).any():
+        raise ValueError("Expected unique, non-null merchant-month records.")
+    # Preserve totals in every view when a grouping label is unavailable.
+    for label in ("region", "merchant_segment"):
+        values = df[label].astype("string").str.strip()
+        df[label] = values.fillna("Unknown").replace("", "Unknown")
     for column in ("gross_revenue", "operating_cost", "budget_revenue", "transaction_volume", "chargebacks", "sla_breaches"):
         df[column] = pd.to_numeric(df[column], errors="coerce")
         if df[column].isna().any() or not df[column].map(lambda x: 0 <= x < float("inf")).all():
@@ -59,7 +71,10 @@ def build_kpis(df: pd.DataFrame) -> dict[str, pd.DataFrame]:
         .reset_index()
         .sort_values("month")
     )
-    monthly["revenue_growth_mom"] = safe_ratio(monthly["gross_revenue"].diff(), monthly["gross_revenue"].shift())
+    expected_month = monthly["month"].shift() + pd.offsets.MonthBegin(1)
+    monthly["revenue_growth_mom"] = safe_ratio(
+        monthly["gross_revenue"].diff(), monthly["gross_revenue"].shift()
+    ).where(monthly["month"].eq(expected_month))
     add_margin(monthly)
     monthly["cost_to_income_ratio"] = safe_ratio(monthly["operating_cost"], monthly["gross_revenue"])
     monthly["chargeback_rate"] = safe_ratio(monthly["chargebacks"], monthly["transaction_volume"])
@@ -124,14 +139,17 @@ def write_reports(reports: dict[str, pd.DataFrame]) -> None:
         f"Latest month: {latest['month'].date()}",
         f"Gross revenue: {latest['gross_revenue']:.2f}",
         f"MoM revenue growth: {format_pct(latest['revenue_growth_mom'])}",
-        f"Cost-to-income ratio: {format_pct(latest['cost_to_income_ratio'])}"
-        , f"Modeled operating contribution: {latest['modeled_operating_contribution']:.2f}"
-        , f"Modeled operating margin: {format_pct(latest['modeled_operating_margin'])}",
+        f"Cost-to-income ratio: {format_pct(latest['cost_to_income_ratio'])}",
+        f"Modeled operating contribution: {latest['modeled_operating_contribution']:.2f}",
+        f"Modeled operating margin: {format_pct(latest['modeled_operating_margin'])}",
         f"Chargeback rate: {format_pct(latest['chargeback_rate'])}",
         f"Budget variance: {latest['budget_variance']:.2f} ({format_pct(latest['budget_variance_pct'])})",
         f"SLA breaches: {int(latest['sla_breaches'])}",
         "",
-        "Synthetic data; modeled operating contribution is revenue less included costs, not audited profit. SLA counts measure burden, not a breach rate. Use the reports to formulate follow-up questions.",
+        "Synthetic data. Contribution deducts only the modeled operating costs.",
+        "Finance should reconcile revenue and cost by merchant before changing pricing.",
+        "Operations should compare breach counts with eligible events before ranking service risk.",
+        "Check reporting coverage and resolve Unknown categories before reallocating spend.",
     ]
     (REPORTS_DIR / "executive_summary.md").write_text("\n".join(summary), encoding="utf-8")
 
